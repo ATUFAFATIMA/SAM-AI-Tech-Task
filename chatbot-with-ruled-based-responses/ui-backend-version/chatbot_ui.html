@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rule-Based Chatbot</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #17202a;
+      background: #eef4f7;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .chat-app {
+      width: min(920px, 100%);
+      height: min(720px, calc(100vh - 48px));
+      min-height: 560px;
+      background: #ffffff;
+      border: 1px solid #cfdae0;
+      border-radius: 8px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(36, 52, 66, 0.16);
+    }
+
+    header {
+      background: #168fa0;
+      color: #ffffff;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    .backend {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .backend::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #8ff0a4;
+    }
+
+    .messages {
+      padding: 22px;
+      overflow-y: auto;
+      background: linear-gradient(#f8fbfc, #eef4f7);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .message {
+      width: fit-content;
+      max-width: min(620px, 88%);
+      padding: 12px 14px;
+      border-radius: 8px;
+      line-height: 1.45;
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .bot {
+      background: #ffffff;
+      border: 1px solid #d9e3e8;
+      align-self: flex-start;
+    }
+
+    .user {
+      background: #dff4f7;
+      border: 1px solid #a7d8df;
+      align-self: flex-end;
+    }
+
+    form {
+      border-top: 1px solid #cfdae0;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      background: #ffffff;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid #b8c7cf;
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #168fa0;
+      box-shadow: 0 0 0 3px rgba(22, 143, 160, 0.18);
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      background: #168fa0;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 0 20px;
+      cursor: pointer;
+      min-width: 96px;
+    }
+
+    button:hover,
+    button:focus {
+      background: #0f7786;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    @media (max-width: 620px) {
+      body {
+        padding: 0;
+      }
+
+      .chat-app {
+        height: 100vh;
+        min-height: 100vh;
+        border-radius: 0;
+        border: 0;
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+
+      form {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="chat-app" aria-label="Rule-Based Chatbot">
+    <header>
+      <h1>Rule-Based Chatbot</h1>
+      <span class="backend">Python Backend</span>
+    </header>
+
+    <section class="messages" id="messages" aria-live="polite"></section>
+
+    <form id="chatForm">
+      <input id="userInput" type="text" placeholder="Type a message..." autocomplete="off" autofocus>
+      <button id="sendButton" type="submit">Send</button>
+    </form>
+  </main>
+
+  <script>
+    const botName = "BuddyBot";
+    const messages = document.querySelector("#messages");
+    const chatForm = document.querySelector("#chatForm");
+    const userInput = document.querySelector("#userInput");
+    const sendButton = document.querySelector("#sendButton");
+
+    function addMessage(text, sender) {
+      const bubble = document.createElement("div");
+      bubble.className = `message ${sender}`;
+      bubble.textContent = sender === "bot" ? `${botName}: ${text}` : `You: ${text}`;
+      messages.appendChild(bubble);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function sendMessage(text) {
+      sendButton.disabled = true;
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ message: text })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+          throw new Error(data.error);
+        }
+
+        addMessage(data.response, "bot");
+      } catch (error) {
+        addMessage("Backend error. Please make sure the Python server is running.", "bot");
+      }
+
+      sendButton.disabled = false;
+      userInput.focus();
+    }
+
+    chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = userInput.value.trim();
+
+      addMessage(text || " ", "user");
+      userInput.value = "";
+      sendMessage(text);
+    });
+
+    addMessage("Hello! I am a rule-based chatbot connected to a Python backend. Type 'help' for options.", "bot");
+  </script>
+</body>
+</html>

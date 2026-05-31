@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rule-Based Chatbot</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #17202a;
+      background: #eef4f7;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .chat-app {
+      width: min(920px, 100%);
+      height: min(720px, calc(100vh - 48px));
+      min-height: 560px;
+      background: #ffffff;
+      border: 1px solid #cfdae0;
+      border-radius: 8px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(36, 52, 66, 0.16);
+    }
+
+    header {
+      background: #168fa0;
+      color: #ffffff;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .status::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #8ff0a4;
+    }
+
+    .messages {
+      padding: 22px;
+      overflow-y: auto;
+      background: linear-gradient(#f8fbfc, #eef4f7);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .message {
+      width: fit-content;
+      max-width: min(620px, 88%);
+      padding: 12px 14px;
+      border-radius: 8px;
+      line-height: 1.45;
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .bot {
+      background: #ffffff;
+      border: 1px solid #d9e3e8;
+      align-self: flex-start;
+    }
+
+    .user {
+      background: #dff4f7;
+      border: 1px solid #a7d8df;
+      align-self: flex-end;
+    }
+
+    form {
+      border-top: 1px solid #cfdae0;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      background: #ffffff;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid #b8c7cf;
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #168fa0;
+      box-shadow: 0 0 0 3px rgba(22, 143, 160, 0.18);
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      background: #168fa0;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 0 20px;
+      cursor: pointer;
+      min-width: 96px;
+    }
+
+    button:hover,
+    button:focus {
+      background: #0f7786;
+    }
+
+    @media (max-width: 620px) {
+      body {
+        padding: 0;
+      }
+
+      .chat-app {
+        height: 100vh;
+        min-height: 100vh;
+        border-radius: 0;
+        border: 0;
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+
+      form {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="chat-app" aria-label="Rule-Based Chatbot">
+    <header>
+      <h1>Rule-Based Chatbot</h1>
+      <span class="status">Online</span>
+    </header>
+
+    <section class="messages" id="messages" aria-live="polite"></section>
+
+    <form id="chatForm">
+      <input id="userInput" type="text" placeholder="Type a message..." autocomplete="off" autofocus>
+      <button type="submit">Send</button>
+    </form>
+  </main>
+
+  <script>
+    const botName = "BuddyBot";
+    let userName = "";
+
+    const messages = document.querySelector("#messages");
+    const chatForm = document.querySelector("#chatForm");
+    const userInput = document.querySelector("#userInput");
+
+    function normalize(text) {
+      return text.toLowerCase().trim();
+    }
+
+    function containsAny(text, keywords) {
+      return keywords.some((keyword) => text.includes(keyword));
+    }
+
+    function getResponse(input) {
+      const message = normalize(input);
+
+      if (!message) {
+        return "Please type something so I can help you.";
+      }
+
+      if (containsAny(message, ["bye", "goodbye", "exit", "quit"])) {
+        return "Goodbye! Have a great day.";
+      }
+
+      const nameMatch = message.match(/\b(my name is|i am|i'm)\s+([a-zA-Z]+)\b/);
+      if (nameMatch) {
+        userName = nameMatch[2][0].toUpperCase() + nameMatch[2].slice(1);
+        return `Nice to meet you, ${userName}!`;
+      }
+
+      if (message.includes("what is my name") || message.includes("do you know my name")) {
+        if (userName) {
+          return `Your name is ${userName}.`;
+        }
+        return "I do not know your name yet. You can tell me by typing 'my name is Rahul'.";
+      }
+
+      if (containsAny(message, ["hello", "hi", "hey", "greetings", "good morning", "good evening"])) {
+        return "Hello! I am BuddyBot. How can I help you today?";
+      }
+
+      if (containsAny(message, ["help", "what can you do", "commands"])) {
+        return "I can answer basic questions about greetings, my name, time, weather, internship tasks, and simple study tips.";
+      }
+
+      if (message.includes("your name") || message.includes("who are you")) {
+        return "I am BuddyBot, a simple rule-based chatbot made using JavaScript.";
+      }
+
+      if (message.includes("time")) {
+        return `The current time is ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`;
+      }
+
+      if (containsAny(message, ["internship", "task", "project"])) {
+        return "For your internship, start with small clear projects. A chatbot, recommendation system, and tic-tac-toe AI are good choices.";
+      }
+
+      if (containsAny(message, ["weather", "rain", "temperature"])) {
+        return "I cannot check live weather yet, but you can add a weather API later.";
+      }
+
+      if (containsAny(message, ["study", "learn", "prepare", "tips"])) {
+        return "Break the topic into small parts, practice daily, and explain your code in simple words after finishing it.";
+      }
+
+      if (/\b(thank you|thanks|thx)\b/.test(message)) {
+        return "You are welcome!";
+      }
+
+      if (containsAny(message, ["sad", "tired", "stressed", "confused"])) {
+        return "Take a short break, then try one small step. You can do this.";
+      }
+
+      return "Sorry, I do not understand that yet. Type 'help' to see what I can answer.";
+    }
+
+    function addMessage(text, sender) {
+      const bubble = document.createElement("div");
+      bubble.className = `message ${sender}`;
+      bubble.textContent = sender === "bot" ? `${botName}: ${text}` : `You: ${text}`;
+      messages.appendChild(bubble);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const text = userInput.value;
+      addMessage(text || " ", "user");
+      addMessage(getResponse(text), "bot");
+
+      userInput.value = "";
+      userInput.focus();
+    });
+
+    addMessage("Hello! I am a rule-based chatbot. Type 'help' for options or 'bye' to exit.", "bot");
+  </script>
+</body>
+</html>

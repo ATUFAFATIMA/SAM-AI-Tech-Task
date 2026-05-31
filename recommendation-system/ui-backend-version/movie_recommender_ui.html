@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie Recommendation System</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #17202a;
+      background: #f1f5f3;
+    }
+
+    header {
+      background: #1d6b5f;
+      color: #ffffff;
+      padding: 22px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.2;
+    }
+
+    .method {
+      font-size: 14px;
+      opacity: 0.92;
+      text-align: right;
+    }
+
+    main {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+    }
+
+    .panel,
+    .results,
+    .movie-card {
+      background: #ffffff;
+      border: 1px solid #d4ddd9;
+      border-radius: 8px;
+    }
+
+    .panel {
+      padding: 18px;
+      height: fit-content;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin: 14px 0 7px;
+    }
+
+    select,
+    input {
+      width: 100%;
+      border: 1px solid #b8c8c2;
+      border-radius: 6px;
+      padding: 11px 12px;
+      font-size: 15px;
+      background: #ffffff;
+      outline: none;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: #1d6b5f;
+      box-shadow: 0 0 0 3px rgba(29, 107, 95, 0.15);
+    }
+
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 6px;
+      background: #1d6b5f;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 12px 16px;
+      margin-top: 16px;
+      cursor: pointer;
+    }
+
+    button:hover,
+    button:focus {
+      background: #155348;
+    }
+
+    .note {
+      margin-top: 14px;
+      color: #53645f;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .results {
+      padding: 18px;
+      min-height: 560px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      border: 1px solid #d4ddd9;
+      border-radius: 8px;
+      padding: 12px;
+      background: #f8fbfa;
+    }
+
+    .metric span {
+      display: block;
+      color: #53645f;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+
+    .metric strong {
+      font-size: 19px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .movie-card {
+      padding: 15px;
+    }
+
+    .movie-card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .tag {
+      background: #e5f0ed;
+      color: #245a51;
+      border-radius: 999px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .score {
+      display: grid;
+      gap: 6px;
+      margin-top: 10px;
+      color: #53645f;
+      font-size: 14px;
+    }
+
+    .bar {
+      height: 8px;
+      background: #e1e8e5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      background: #1d6b5f;
+    }
+
+    .empty {
+      padding: 28px;
+      text-align: center;
+      color: #53645f;
+      border: 1px dashed #b8c8c2;
+      border-radius: 8px;
+      background: #f8fbfa;
+    }
+
+    @media (max-width: 820px) {
+      header,
+      main {
+        padding: 18px;
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .method {
+        text-align: left;
+      }
+
+      main,
+      .summary,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Movie Recommendation System</h1>
+    <div class="method">Python Backend + Vectorization + Cosine Similarity</div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>User Preferences</h2>
+
+      <label for="movieSelect">Choose a movie you like</label>
+      <select id="movieSelect"></select>
+
+      <label for="genreSelect">Preferred genre</label>
+      <select id="genreSelect">
+        <option value="any">Any genre</option>
+        <option value="action">Action</option>
+        <option value="adventure">Adventure</option>
+        <option value="animation">Animation</option>
+        <option value="comedy">Comedy</option>
+        <option value="crime">Crime</option>
+        <option value="drama">Drama</option>
+        <option value="fantasy">Fantasy</option>
+        <option value="romance">Romance</option>
+        <option value="sci-fi">Sci-Fi</option>
+        <option value="thriller">Thriller</option>
+      </select>
+
+      <label for="moodInput">Mood or keyword</label>
+      <input id="moodInput" type="text" placeholder="Example: space, friendship, mystery">
+
+      <button id="recommendButton">Recommend Movies</button>
+
+      <p class="note">
+        The browser sends your preferences to the Python backend. Python converts
+        movie text into vectors, calculates cosine similarity, and returns the
+        top recommendations.
+      </p>
+    </section>
+
+    <section class="results">
+      <h2>Recommended Movies</h2>
+      <div class="summary" id="summary"></div>
+      <div class="grid" id="recommendations">
+        <div class="empty">Loading movie data...</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const movieSelect = document.querySelector("#movieSelect");
+    const genreSelect = document.querySelector("#genreSelect");
+    const moodInput = document.querySelector("#moodInput");
+    const recommendButton = document.querySelector("#recommendButton");
+    const recommendations = document.querySelector("#recommendations");
+    const summary = document.querySelector("#summary");
+
+    async function loadMovies() {
+      const response = await fetch("/api/movies");
+      const data = await response.json();
+
+      movieSelect.innerHTML = "";
+
+      data.movies.forEach((movie) => {
+        const option = document.createElement("option");
+        option.value = movie.title;
+        option.textContent = movie.title;
+        movieSelect.appendChild(option);
+      });
+
+      movieSelect.value = "Interstellar";
+      await getRecommendations();
+    }
+
+    async function getRecommendations() {
+      recommendations.innerHTML = '<div class="empty">Calculating recommendations...</div>';
+
+      try {
+        const response = await fetch("/api/recommend", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            selectedTitle: movieSelect.value,
+            preferredGenre: genreSelect.value,
+            moodKeyword: moodInput.value.trim()
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+          throw new Error(data.error);
+        }
+
+        renderSummary(data);
+        renderRecommendations(data.recommendations);
+      } catch (error) {
+        summary.innerHTML = "";
+        recommendations.innerHTML = '<div class="empty">Backend error. Please make sure the Python server is running.</div>';
+      }
+    }
+
+    function renderSummary(data) {
+      summary.innerHTML = `
+        <div class="metric">
+          <span>Vectorization</span>
+          <strong>${data.vectorization}</strong>
+        </div>
+        <div class="metric">
+          <span>Similarity Metric</span>
+          <strong>${data.similarityMetric}</strong>
+        </div>
+        <div class="metric">
+          <span>Top Category</span>
+          <strong>${data.topCategory}</strong>
+        </div>
+      `;
+    }
+
+    function renderRecommendations(results) {
+      if (!results.length) {
+        recommendations.innerHTML = '<div class="empty">No recommendations found. Try another movie or keyword.</div>';
+        return;
+      }
+
+      recommendations.innerHTML = results.map((movie) => `
+        <article class="movie-card">
+          <h3>${movie.title}</h3>
+          <div class="tags">
+            ${movie.genres.map((genre) => `<span class="tag">${genre}</span>`).join("")}
+          </div>
+          <p>${movie.description}</p>
+          <div class="score">
+            <span>Rating: ${movie.rating}/10</span>
+            <span>Similarity: ${Math.round(movie.similarity * 100)}%</span>
+            <span>Genre bonus: ${Math.round(movie.genreBonus * 100)}%</span>
+            <span>Keyword bonus: ${Math.round(movie.keywordBonus * 100)}%</span>
+            <span>Final match: ${Math.round(movie.finalScore * 100)}%</span>
+            <div class="bar"><span style="width: ${Math.round(movie.finalScore * 100)}%"></span></div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    recommendButton.addEventListener("click", getRecommendations);
+    loadMovies();
+  </script>
+</body>
+</html>
